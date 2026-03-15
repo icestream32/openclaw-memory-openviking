@@ -37,11 +37,13 @@ export class OpenVikingHttpError extends Error {
 export class OpenVikingClient {
   private baseUrl: string;
   private apiKey?: string;
+  private agentId?: string;
   private timeoutMs: number;
 
-  constructor(config: Pick<OpenVikingPluginConfig, "baseUrl" | "apiKey"> & { timeoutMs?: number }) {
+  constructor(config: Pick<OpenVikingPluginConfig, "baseUrl" | "apiKey"> & { timeoutMs?: number; agentId?: string }) {
     this.baseUrl = config.baseUrl.replace(/\/$/, "");
     this.apiKey = config.apiKey;
+    this.agentId = config.agentId;
     this.timeoutMs = config.timeoutMs ?? 10000;
   }
 
@@ -53,7 +55,19 @@ export class OpenVikingClient {
       headers["X-API-Key"] = this.apiKey;
       headers["Authorization"] = `Bearer ${this.apiKey}`;
     }
+    if (this.agentId) {
+      headers["X-OpenViking-Agent"] = this.agentId;
+    }
     return headers;
+  }
+
+  withAgentId(agentId: string): OpenVikingClient {
+    return new OpenVikingClient({
+      baseUrl: this.baseUrl,
+      apiKey: this.apiKey,
+      timeoutMs: this.timeoutMs,
+      agentId,
+    });
   }
 
   private async fetchWithTimeout(
